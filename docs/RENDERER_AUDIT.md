@@ -57,3 +57,46 @@ En Linux, [la guía de contribución](../CONTRIBUTING.md) ejecuta comprobaciones
 - El inicializador de Grenade usa `FabricLoader.getModContainer("mcopt-metal")` y lee la versión. Esta interfaz pública de Fabric permite descubrir un JAR externo. Tampoco distingue un fork que anuncie los mismos metadatos. Grenade todavía carece de llamadas a las clases de mcopt. [ID en el tag](https://raw.githubusercontent.com/noahdunnagan/mcopt/v0.3.0-alpha.2/metal/src/main/resources/fabric.mod.json)
 - Con `javap -p -s -c` sobre el cliente oficial 26.3 de la caché local de Prism se verificó `net.minecraft.client.renderer.GameRenderer.renderLevel()V`. En el bytecode de ese método, el mundo se dibuja mediante `LevelRenderer.render` en el offset 385 y la llamada a `render3dHud` está en el 396. El candidato es un Mixin en HEAD de `GameRenderer.render3dHud(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/OptionsRenderState;Z)V`. Otra opción es interceptar esa invocación exacta en `renderLevel()V`. Ambas se acoplan a la firma y el orden del juego, y pueden competir con mixins de terceros. La composición OIT, el estado del encoder y los targets reales deben verificarse con el backend activo. `FogRenderer.endFrame()V` se invoca desde `GameRenderer.render()V`, en el offset 302 de esa copia, y tiene un ámbito distinto al de `renderLevel`. No se añadió un Mixin.
 - GitHub publicó el SHA-256 `72e12a907c85371cce3045a798b0fbcac88c31b0f1fbc9bf8f6dfa99f2cacfe3` del JAR oficial. La descarga local falló por DNS. Una vez accesible, verificar la suma y usar `jar --list` y `javap -public -s` sobre `mcopt.metal.MetalBridge` y `mcopt.metal.MetalHooks` si aparecen, y `javap -p -c` sobre `mcopt.metal.MetalPipeline` para resolver la disponibilidad de `overrideMsl`. El objetivo es comprobar la vía externa antes de escoger un puente parcheado. [Artefactos oficiales](https://github.com/noahdunnagan/mcopt/releases/expanded_assets/v0.3.0-alpha.2)
+
+## Fase 1C · Evidencia del artefacto publicado
+
+| Dato | Evidencia |
+| --- | --- |
+| Nombre, origen y revisión | `mcopt-0.3.0-alpha.2.jar`, publicación oficial de `noahdunnagan/mcopt`, tag `v0.3.0-alpha.2`, commit `9cce59bfb314e87bcce3b9492880a2fcb0d9adb2`. |
+| Tamaño | GitHub muestra 1.17 MB redondeados. Tamaño exacto en bytes pendiente de inspección local. |
+| Digest del artefacto en GitHub | `72e12a907c85371cce3045a798b0fbcac88c31b0f1fbc9bf8f6dfa99f2cacfe3`. |
+| Suma del autor | La publicación lista `SHA256SUMS` como segundo artefacto de verificación. Su contenido y una eventual firma del autor quedan por comprobar. El digest publicado por GitHub para el JAR identifica los bytes esperados de la plataforma, con un alcance distinto al de una firma del autor. |
+| Inspección local | Pendiente. Tanto la descarga directa como la consulta a la API de GitHub fallaron por DNS en el shell. El navegador permitió leer el listado de activos pero no recuperar el JAR ni `SHA256SUMS`. |
+
+[Publicación oficial](https://github.com/noahdunnagan/mcopt/releases/tag/v0.3.0-alpha.2) · [Activos y digest](https://github.com/noahdunnagan/mcopt/releases/expanded_assets/v0.3.0-alpha.2) · [JAR oficial](https://github.com/noahdunnagan/mcopt/releases/download/v0.3.0-alpha.2/mcopt-0.3.0-alpha.2.jar)
+
+### Reproducción en NixOS
+
+Desde la raíz, con JDK 25 y Python 3 (disponibles en `nix-shell`):
+
+```sh
+audit_dir=$(mktemp -d)
+release=https://github.com/noahdunnagan/mcopt/releases/download/v0.3.0-alpha.2
+curl -fLSs "$release/mcopt-0.3.0-alpha.2.jar" -o "$audit_dir/mcopt-0.3.0-alpha.2.jar"
+curl -fLSs "$release/SHA256SUMS" -o "$audit_dir/SHA256SUMS"
+python3 tools/inspect_mcopt.py "$audit_dir/mcopt-0.3.0-alpha.2.jar" > "$audit_dir/inspection.txt"
+```
+
+[El inspector](../tools/inspect_mcopt.py) registra bytes y SHA-256 local, exige coincidencia con el digest de la publicación, lista el JAR y los JAR anidados declarados por Fabric, imprime sus metadatos y obtiene las declaraciones, descriptores y bytecode Java con `javap`. Confrontar también la línea del JAR en `SHA256SUMS` con el digest local y registrar por separado si la suma tiene una firma que pueda verificarse. Las copias temporales de JAR anidados quedan fuera del repositorio. La inspección opera sobre los archivos de clase y nunca invoca un entrypoint.
+
+### Qué decidir con el informe binario
+
+| Pregunta | Evidencia de fuente que debe contrastarse |
+| --- | --- |
+| ¿Qué ID y entrypoint expone Fabric? | El `fabric.mod.json` del tag declara `mcopt-metal` y `mcopt.metal.Preload`. Verificar los descriptores efectivos del JAR principal y de cualquier JAR anidado. [Metadatos del tag](https://raw.githubusercontent.com/noahdunnagan/mcopt/v0.3.0-alpha.2/metal/src/main/resources/fabric.mod.json) |
+| ¿Cómo llega el dispositivo al mod? | `MetalBackend.createDevice(GpuDebugOptions): GpuDevice` envuelve un `MetalDevice`, cuyo `createCommandEncoder(): CommandEncoderBackend` devuelve el encoder compartido. Confirmar qué métodos exponen el delegado del frontend y qué tipos pueden nombrarse desde Grenade. [MetalBackend](https://raw.githubusercontent.com/noahdunnagan/mcopt/v0.3.0-alpha.2/metal/src/main/java/mcopt/metal/MetalBackend.java) · [MetalDevice](https://raw.githubusercontent.com/noahdunnagan/mcopt/v0.3.0-alpha.2/metal/src/main/java/mcopt/metal/MetalDevice.java) |
+| ¿Quién controla el fotograma y las texturas? | `MetalEncoder` tiene visibilidad de paquete en el SHA fijado. `createRenderPass(RenderPassDescriptor): RenderPassBackend` consulta `MetalHooks.redirector`. Las vistas de `MetalTexture` suministran los attachments. `copyTextureToTexture` materializa clears pendientes, y la presentación usa `mc_present` en la vía nativa. Revisar también el llamador Java en `MetalSurface` y el punto que confirma el command buffer. [MetalEncoder](https://raw.githubusercontent.com/noahdunnagan/mcopt/9cce59bfb314e87bcce3b9492880a2fcb0d9adb2/metal/src/main/java/mcopt/metal/MetalEncoder.java) · [mcmetal.m](https://raw.githubusercontent.com/noahdunnagan/mcopt/9cce59bfb314e87bcce3b9492880a2fcb0d9adb2/metal/src/main/native/mcmetal.m) |
+| ¿Se puede compilar y programar MSL desde fuera? | En `Native`, `libraryNew(long, long, long, int): long` y `pipelineNew(long, long, long, long, long, long, long, int): long` son métodos de paquete. Buscar si el JAR incluye un `MetalBridge` público, qué miembros expone, si el tipo de cada parámetro es accesible y si `MetalPipeline.compile` conserva `overrideMsl`. Verificar quién inicializa el redirector y si hay un registro que admita coexistencia. [Native](https://raw.githubusercontent.com/noahdunnagan/mcopt/v0.3.0-alpha.2/metal/src/main/java/mcopt/metal/Native.java) |
+
+Una vez identificado un candidato público, compilar desde un paquete externo una clase mínima que invoque su firma usando el JAR verificado y los tipos de Minecraft necesarios obtenidos localmente. Esa prueba comprueba acceso Java, mientras que la inyección y el orden del fotograma corresponden a otra prueba. Si faltan métodos públicos, un accessor o invoker de Mixin puede dar acceso a un miembro específico del tag, con dependencia de su clase, nombre, descriptor y estado del encoder. Evitar apropiarse de `MetalHooks.redirector`, que tiene un único consumidor activo, y evitar acceder al dispositivo de presentación para el posprocesado.
+
+### Estrategia provisional y ensayo en macOS
+
+Conservar Grenade como mod Fabric independiente. La evidencia de fuente permite plantear un adaptador limitado, pero todavía no permite elegir con certeza entre mcopt intacto y un puente. Si el JAR ofrece compilación MSL y acceso seguro al encoder, probarlos primero con el JAR oficial intacto. Si requiere varios accessors a miembros privados o llamadas FFM sin contrato, preferir una operación acotada y versionada en un parche upstream. En ambos casos Grenade conserva sus propios shaders y mcopt conserva la presentación.
+
+En una instancia limpia de Prism con Minecraft 26.3, Fabric 0.20.1 y Java 25 ARM64, registrar por separado que Fabric ve ambos mods y que F3 muestra Metal. Con el pase apagado, capturar el fotograma de referencia. Activarlo en `GameRenderer.render3dHud` a partir del descriptor comprobado en la fase 1B. Copiar el color SDR resuelto a una textura distinta y programar un único triángulo con ganancia RGB en el command buffer del juego. Comprobar con Metal API Validation y una captura GPU que la secuencia es copia, pase, mano y HUD, y presentación. Comparar imagen con identidad y tinte, repetir tras redimensionar y con OIT activado y desactivado. El criterio para mcopt intacto exige que el artefacto oficial conserve el digest registrado y que el pase se observe en la captura.
