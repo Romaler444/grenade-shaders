@@ -10,7 +10,9 @@ La [auditoría de mcopt](docs/RENDERER_AUDIT.md) identifica la compilación MSL,
 
 ## Fase 1B · Prototipo Fabric
 
-El inicializador de cliente y la detección por metadatos de mcopt ya se compilan con JDK 25 y Fabric Loader 0.20.1. Se comprobó un JAR empaquetado localmente con `jar`. Quedan pendientes el build completo con Loom, el arranque desde Prism y la ejecución en macOS junto al backend. El primer experimento será verificar la carga en una instancia limpia y luego añadir mcopt en el M2 Pro. La [auditoría](docs/RENDERER_AUDIT.md) indica cómo inspeccionar el JAR oficial antes de implementar el enganche.
+**Verificada en NixOS x86_64.** El JAR 0.1.0-alpha.1 se compiló con Gradle y Loom y se cargó desde Prism en Minecraft 26.3 con Fabric Loader 0.20.1 y Java 25. El inicializador informó `mcopt: ABSENT` y el cliente se cerró con código 0. El ensayo usó OpenGL 4.2 con Mesa y terminó en el menú, sin crear ni cargar mundos. La detección conjunta con mcopt y la activación del backend Metal en el M2 Pro siguen pendientes.
+
+**Siguiente hito en NixOS.** Auditar el JAR oficial de mcopt 0.3.0-alpha.2 con `sha256sum`, `jar --list` y `javap`, sin cargar su biblioteca nativa. Registrar qué clases, firmas y opciones de MSL están realmente disponibles y si un JAR externo puede acceder a ellas mediante la API pública. Entregar un inventario reproducible y decidir si la primera prueba integrada puede usar mcopt intacto o necesita el puente acotado. La [auditoría](docs/RENDERER_AUDIT.md) contiene el hash y los símbolos por comprobar.
 
 ## Fase 1C · Primer pase Metal
 
