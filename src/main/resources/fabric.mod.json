@@ -12,6 +12,7 @@
   "entrypoints": {
     "client": ["io.github.romaler444.grenade.GrenadeShadersClient"]
   },
+  "mixins": ["grenade_shaders.mixins.json"],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "${minecraft}",

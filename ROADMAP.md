@@ -18,6 +18,8 @@ La [auditoría](docs/RENDERER_AUDIT.md) verificó el SHA-256 del JAR oficial y c
 
 ## Fase 1D · Primer pase Metal
 
+El prototipo First Pixel ya contiene un fragmento MSL, un pipeline RenderPearl y el enganche experimental previo al HUD. Sigue apagado por defecto. La [guía de First Pixel](docs/FIRST_PIXEL.md) describe la comprobación de slots, texturas y orden real de ejecución que falta hacer en el M2 Pro.
+
 **Ensayo autónomo en el Mac.** Un triángulo de pantalla completa generado con `vertex_id` y un fragment shader MSL que muestrea una textura SDR y aplica una ganancia por canal. Usar entrada y destino independientes `RGBA8Unorm_sRGB`, un muestreo por píxel con filtro nearest y alfa intacto. Metal decodifica al leer la textura y codifica al escribir el destino. Con una textura de prueba 4 × 4 asimétrica definida por `PROBE_PIXELS` en [el oráculo CPU](tests/test_probe_color.py), comparar el resultado con una referencia CPU que aplique sRGB → lineal → ganancia → sRGB, con tolerancia de un nivel por canal de 8 bits.
 
 - Ganancia `(1, 1, 1)` para el control y `(1.05, 1, 0.95)` para verificar el efecto. Incluir negro, gris medio, blanco, alfa parcial y esquinas distintas para detectar orientación, saturación y cambios de alfa.
