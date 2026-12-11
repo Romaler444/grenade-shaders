@@ -1,0 +1,25 @@
+name: Linux checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check documentation and Python tests
+        run: |
+          python3 tests/check_docs.py
+          python3 -B -m unittest discover -s tests
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Run Java checks and build the Fabric JAR
+        run: ./gradlew --no-daemon build

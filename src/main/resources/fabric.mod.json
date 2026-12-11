@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "grenade_shaders",
+  "version": "${version}",
+  "name": "Grenade Shaders",
+  "description": "Client-side foundation for native Metal shaders.",
+  "contact": {
+    "sources": "https://github.com/Romaler444/grenade-shaders"
+  },
+  "license": "Apache-2.0",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["io.github.romaler444.grenade.GrenadeShadersClient"]
+  },
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}",
+    "java": ">=25"
+  }
+}
