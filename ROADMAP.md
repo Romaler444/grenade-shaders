@@ -14,7 +14,11 @@ La [auditoría de mcopt](docs/RENDERER_AUDIT.md) identifica la compilación MSL,
 
 **Siguiente hito en NixOS.** Auditar el JAR oficial de mcopt 0.3.0-alpha.2 con `sha256sum`, `jar --list` y `javap`, sin cargar su biblioteca nativa. Registrar qué clases, firmas y opciones de MSL están realmente disponibles y si un JAR externo puede acceder a ellas mediante la API pública. Entregar un inventario reproducible y decidir si la primera prueba integrada puede usar mcopt intacto o necesita el puente acotado. La [auditoría](docs/RENDERER_AUDIT.md) contiene el hash y los símbolos por comprobar.
 
-## Fase 1C · Primer pase Metal
+## Fase 1C · Auditoría binaria de mcopt
+
+La [auditoría](docs/RENDERER_AUDIT.md) registra el digest publicado, separa las firmas de fuente de la evidencia binaria y prepara un inspector reproducible. La descarga del JAR queda pendiente por el acceso a GitHub.
+
+## Fase 1D · Primer pase Metal
 
 **Ensayo autónomo en el Mac.** Un triángulo de pantalla completa generado con `vertex_id` y un fragment shader MSL que muestrea una textura SDR y aplica una ganancia por canal. Usar entrada y destino independientes `RGBA8Unorm_sRGB`, un muestreo por píxel con filtro nearest y alfa intacto. Metal decodifica al leer la textura y codifica al escribir el destino. Con una textura de prueba 4 × 4 asimétrica definida por `PROBE_PIXELS` en [el oráculo CPU](tests/test_probe_color.py), comparar el resultado con una referencia CPU que aplique sRGB → lineal → ganancia → sRGB, con tolerancia de un nivel por canal de 8 bits.
 
