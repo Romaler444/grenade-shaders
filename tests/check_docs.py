@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCUMENTS = ("README.md", "ARCHITECTURE.md", "ROADMAP.md", "CONTRIBUTING.md")
+DOCUMENTS = ("README.md", "ARCHITECTURE.md", "ROADMAP.md", "CONTRIBUTING.md", "docs/RENDERER_AUDIT.md")
 INLINE_LINK = re.compile(r"\[[^\]\n]+\]\(([^\s)]+)\)")
 
 

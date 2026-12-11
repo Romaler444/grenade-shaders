@@ -5,17 +5,19 @@
 Desde la raíz del repositorio:
 
 ```sh
-nix-shell --run 'python3 tests/check_docs.py'
+nix-shell --run 'python3 tests/check_docs.py && python3 -B -m unittest discover -s tests'
 ```
 
 `shell.nix` fija Nixpkgs por commit y prepara Python 3 para x86_64-linux. La primera ejecución puede necesitar acceso a GitHub y a la caché de Nix. Si ya tienes Python 3, puedes ejecutar la comprobación directamente:
 
 ```sh
-python3 tests/check_docs.py
+python3 tests/check_docs.py && python3 -B -m unittest discover -s tests
 git diff --check
 ```
 
-La comprobación lee en UTF-8 los cuatro documentos principales requeridos, verifica sus títulos y busca destinos locales rotos en enlaces Markdown en línea. Funciona sin red. `git diff --check` comprueba el espacio en blanco de los cambios en el árbol de trabajo. Usa también `git diff --cached --check` si hay cambios preparados para commit.
+La comprobación lee en UTF-8 los documentos requeridos, incluida la auditoría, verifica sus títulos y busca destinos locales rotos en enlaces Markdown en línea. Funciona sin red. `git diff --check` comprueba el espacio en blanco de los cambios en el árbol de trabajo. Usa también `git diff --cached --check` si hay cambios preparados para commit.
+
+El oráculo CPU requiere Python 3.10 o posterior. Comprueba la conversión sRGB en los 256 niveles de 8 bits, la ganancia en espacio lineal, la saturación, el alfa y que la textura de prueba permita detectar inversiones. Su salida será la referencia para comparar píxeles en macOS.
 
 ## Qué preparar en NixOS x86_64
 

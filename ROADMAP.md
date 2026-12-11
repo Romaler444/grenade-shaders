@@ -2,11 +2,15 @@
 
 ## Fase 0 · Fundación
 
-Documentar candidatos y límites de integración, fijar un entorno Linux mínimo y someter a revisión el plan y la licencia. Las decisiones pendientes están en [Arquitectura](ARCHITECTURE.md).
+Fase aprobada. Se documentaron los candidatos y límites de integración y se fijó un entorno Linux mínimo. Las decisiones pendientes están en [Arquitectura](ARCHITECTURE.md).
 
-## Fase 1 · Primer pase Metal
+## Fase 1A · Auditoría de integración
 
-**Ensayo autónomo en el Mac.** Un triángulo de pantalla completa generado con `vertex_id` y un fragment shader MSL que muestrea una textura SDR y aplica una ganancia por canal. Usar entrada y destino independientes `RGBA8Unorm_sRGB`, un muestreo por píxel con filtro nearest y alfa intacto. Metal decodifica al leer la textura y codifica al escribir el destino. Con una textura de prueba 4 × 4 asimétrica de colores conocidos, comparar el resultado con una referencia CPU que aplique sRGB → lineal → ganancia → sRGB, con tolerancia de un nivel por canal de 8 bits.
+La [auditoría de mcopt](docs/RENDERER_AUDIT.md) identifica la compilación MSL, la redirección de pases y la copia en el fotograma. La propuesta mantiene Grenade como JAR Fabric con un puente acotado en mcopt si la interfaz del tag resulta insuficiente. Antes de implementar el ensayo integrado, verificar el punto previo a la mano, los formatos y el acceso desde un JAR separado en el código y artefacto fijados. La licencia del material original ya es [Apache-2.0](LICENSE).
+
+## Fase 1B · Primer pase Metal
+
+**Ensayo autónomo en el Mac.** Un triángulo de pantalla completa generado con `vertex_id` y un fragment shader MSL que muestrea una textura SDR y aplica una ganancia por canal. Usar entrada y destino independientes `RGBA8Unorm_sRGB`, un muestreo por píxel con filtro nearest y alfa intacto. Metal decodifica al leer la textura y codifica al escribir el destino. Con una textura de prueba 4 × 4 asimétrica definida por `PROBE_PIXELS` en [el oráculo CPU](tests/test_probe_color.py), comparar el resultado con una referencia CPU que aplique sRGB → lineal → ganancia → sRGB, con tolerancia de un nivel por canal de 8 bits.
 
 - Ganancia `(1, 1, 1)` para el control y `(1.05, 1, 0.95)` para verificar el efecto. Incluir negro, gris medio, blanco, alfa parcial y esquinas distintas para detectar orientación, saturación y cambios de alfa.
 - Compilar `probe.metal` a IR con `xcrun -sdk macosx metal -c probe.metal -o probe.ir` y enlazar con `xcrun -sdk macosx metal probe.ir -o probe.metallib`. El ejecutable de prueba creará el pipeline, dibujará fuera de pantalla y leerá el resultado tras completar el command buffer. Estos comandos describen el ensayo futuro. [Compilación de bibliotecas Metal](https://developer.apple.com/documentation/metal/building-a-shader-library-by-precompiling-source-files)

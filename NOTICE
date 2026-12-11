@@ -1,0 +1,13 @@
+Grenade Shaders
+Copyright 2026 Grenade Shaders contributors
+
+The original work is licensed under the Apache License, Version 2.0 (LICENSE).
+
+Research references:
+- mcopt, by Noah Dunnagan and contributors (Apache-2.0)
+  https://github.com/noahdunnagan/mcopt
+- Minecraft Metal Shaders, by Gael Quintanilla and contributors
+  (Apache-2.0 with separately attributed portions)
+  https://github.com/GaelQuinta/minecraft-metal-shaders
+
+Grenade Shaders does not incorporate source code or assets from these projects.
