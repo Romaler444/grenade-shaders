@@ -52,6 +52,12 @@ def checkFirstPixel = tasks.register('checkFirstPixel', JavaExec) {
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
 }
 
+def checkCubicMoon = tasks.register('checkCubicMoon', JavaExec) {
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'io.github.romaler444.grenade.moon.CubicMoonChecks'
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
 tasks.named('check') {
-    dependsOn(checkCompatibility, checkFirstPixel)
+    dependsOn(checkCompatibility, checkFirstPixel, checkCubicMoon)
 }

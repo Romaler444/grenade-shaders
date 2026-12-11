@@ -33,6 +33,8 @@ El pase cuenta con diagnósticos de arranque y de grabación, validación del di
 
 ## Fase 2 · Identidad Vanilla+
 
+**Fase 2A.** La [base de la luna cúbica](docs/CUBIC_MOON.md) contiene la malla fija, el mapeo de las ocho fases de Minecraft 26.3 y el oráculo CPU del terminador. Quedan pendientes el adaptador al estado del cielo, las texturas y la validación del futuro pase MSL. El halo y la Vía Láctea permanecen como trabajos independientes.
+
 | Efecto | Dirección aprobada |
 | --- | --- |
 | Día, atardecer y sombras | Luz diurna luminosa, ligeramente cálida y equilibrada. Atardeceres dorados naturales. Sombras suaves con oclusión ambiental ligera. |
