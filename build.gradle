@@ -46,6 +46,12 @@ def checkCompatibility = tasks.register('checkCompatibility', JavaExec) {
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
 }
 
+def checkFirstPixel = tasks.register('checkFirstPixel', JavaExec) {
+    classpath = sourceSets.checks.runtimeClasspath
+    mainClass = 'io.github.romaler444.grenade.firstpixel.FirstPixelChecks'
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
 tasks.named('check') {
-    dependsOn(checkCompatibility)
+    dependsOn(checkCompatibility, checkFirstPixel)
 }

@@ -27,6 +27,10 @@ El prototipo First Pixel ya contiene un fragmento MSL, un pipeline RenderPearl y
 
 **Ensayo integrado tras la revisión del backend.** Ejecutar el mismo efecto sobre el color resuelto de la escena antes del HUD y de la presentación. Adaptar el pipeline al formato y al espacio de color reales de la escena. El interruptor apagado omite el pase. Criterios de aceptación: el tinte aparece solo en el mundo, el HUD conserva sus colores, apagar el pase recupera la imagen de referencia, no hay errores de Metal API Validation, y redimensionar, alternar pantalla completa, recargar recursos y cambiar de dimensión conservan el funcionamiento. Confirmar con una captura GPU que se ejecuta MSL y registrar el coste del pase.
 
+## Fase 1E · Preparación de Metal
+
+El pase cuenta con diagnósticos de arranque y de grabación, validación del directorio de override y pruebas Java independientes de Minecraft. El siguiente paso en Apple Silicon es compilar el fragmento extraído del JAR con Xcode y hacer la comparación A/B y la captura GPU descritas en la [guía de First Pixel](docs/FIRST_PIXEL.md).
+
 ## Fase 2 · Identidad Vanilla+
 
 | Efecto | Dirección aprobada |

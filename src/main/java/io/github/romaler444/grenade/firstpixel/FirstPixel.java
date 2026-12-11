@@ -18,24 +18,18 @@ import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.api.CommandEncoderBackend;
 import com.mojang.renderpearl.frontend.FrontendCommandEncoder;
-import io.github.romaler444.grenade.compat.McoptIntegration;
 import java.io.IOException;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.LinkOption;
-import java.nio.file.Path;
-import java.util.Arrays;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Optional;
-import net.fabricmc.loader.api.FabricLoader;
+import java.util.Set;
 import net.minecraft.resources.Identifier;
 
 public final class FirstPixel implements AutoCloseable {
     private static final System.Logger LOGGER = System.getLogger("Grenade Shaders");
     private static final String RESOURCES = "/assets/grenade_shaders/first_pixel/";
     private static final Identifier LOCATION = Identifier.fromNamespaceAndPath("grenade_shaders", "pipeline/first_pixel");
-    private static final String OVERRIDE_FILE = "grenade_shaders_pipeline_first_pixel.fs.metal";
     private static final GpuFormat FORMAT = GpuFormat.RGBA8_UNORM;
 
     private Method metalEncoder;
@@ -44,47 +38,40 @@ public final class FirstPixel implements AutoCloseable {
     private GpuDevice preparedDevice;
     private GpuTexture copy;
     private GpuTextureView copyView;
-    private boolean disabled;
-    private boolean reportedDraw;
-    private boolean reportedWait;
-
-    public static boolean requested() {
-        if (!Boolean.getBoolean("grenade.firstPixel")
-                || !System.getProperty("os.name", "").equals("Mac OS X")
-                || !System.getProperty("os.arch", "").equals("aarch64")) {
-            return false;
-        }
-        var version = FabricLoader.getInstance().getModContainer(McoptIntegration.MOD_ID)
-                .map(mod -> mod.getMetadata().getVersion().getFriendlyString());
-        return McoptIntegration.inspect(version) == McoptIntegration.Status.TARGET_VERSION_PRESENT;
-    }
+    private final FirstPixelSession session = new FirstPixelSession();
+    private final Set<String> reportedWaits = new HashSet<>();
 
     public void draw(RenderTarget target) {
-        if (disabled || !RenderSystem.isOnRenderThread()) {
+        if (!session.canDraw() || !RenderSystem.isOnRenderThread()) {
             return;
         }
+        String step = "resolve MetalBridge";
         try {
             if (metalEncoder == null) {
-                verifyOverride();
                 // Resolve only the audited public API, after the platform and Fabric guards.
                 Class<?> bridge = Class.forName("mcopt.metal.MetalBridge", false, FirstPixel.class.getClassLoader());
                 inRenderPass = bridge.getMethod("inRenderPass", Object.class);
                 metalEncoder = bridge.getMethod("encoder", CommandEncoderBackend.class);
             }
+            step = "inspect the active encoder and scene target";
             var device = RenderSystem.tryGetDevice();
             if (device == null || !(device.createCommandEncoder() instanceof FrontendCommandEncoder encoder)) {
                 reportWait("no RenderPearl frontend encoder");
                 return;
             }
             Object backend = metalEncoder.invoke(null, encoder.backend());
-            if (backend == null || (boolean) inRenderPass.invoke(null, backend)) {
-                reportWait("no Metal encoder at the pass boundary");
+            if (backend == null) {
+                reportWait("mcopt Metal backend is inactive");
+                return;
+            }
+            if ((boolean) inRenderPass.invoke(null, backend)) {
+                reportWait("a render pass is still open before the HUD");
                 return;
             }
             GpuTexture scene = target.getColorTexture();
             GpuTextureView output = target.getColorTextureView();
             if (scene == null || output == null || scene.isClosed() || output.isClosed()
-                    || output.texture() != scene || output.baseMipLevel() != 0
+                    || output.texture() != scene || output.baseMipLevel() != 0 || output.mipLevels() != 1
                     || scene.getFormat() != FORMAT || scene.getDepthOrLayers() != 1
                     || (scene.usage() & GpuTexture.USAGE_COPY_SRC) == 0
                     || (scene.usage() & GpuTexture.USAGE_RENDER_ATTACHMENT) == 0) {
@@ -97,13 +84,18 @@ public final class FirstPixel implements AutoCloseable {
                 reportWait("invalid scene size");
                 return;
             }
+            step = "prepare pipeline and scene copy";
             if (preparedDevice != device) {
-                close();
+                releaseResources();
                 preparedDevice = device;
             }
             if (pipeline == null) {
+                step = "validate the dedicated MSL override";
+                FirstPixelOverride.verify(System.getProperty("mcopt.metal.overrideMsl"), resource("probe.metal"));
+                step = "compile the First Pixel pipeline";
                 pipeline = compile(device);
             }
+            step = "prepare the scene copy";
             if (copy == null || copy.getWidth(0) != width || copy.getHeight(0) != height) {
                 closeCopy();
                 copy = device.createTexture("Grenade First Pixel scene copy",
@@ -111,6 +103,7 @@ public final class FirstPixel implements AutoCloseable {
                 copyView = device.createTextureView(copy);
             }
             var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+            step = "record scene copy and draw";
             encoder.copyTextureToTexture(scene, copy, 0, 0, 0, 0, 0, width, height);
             // Load the world image so an aborted draw does not clear the scene.
             try (var pass = encoder.createRenderPass(() -> "Grenade First Pixel", output, Optional.empty())) {
@@ -118,36 +111,24 @@ public final class FirstPixel implements AutoCloseable {
                 pass.setUniform("Scene", copyView, sampler);
                 pass.draw(3, 1, 0, 0);
             }
-            if (!reportedDraw) {
-                reportedDraw = true;
+            if (session.recordDraw()) {
                 LOGGER.log(System.Logger.Level.INFO, "[Grenade Shaders] First Pixel draw recorded before the HUD.");
             }
         } catch (IOException | ReflectiveOperationException | LinkageError | RuntimeException error) {
-            disabled = true;
-            LOGGER.log(System.Logger.Level.WARNING, "[Grenade Shaders] First Pixel disabled for this renderer.", error);
+            session.stop();
+            try {
+                releaseResources();
+            } catch (RuntimeException | LinkageError cleanupError) {
+                error.addSuppressed(cleanupError);
+            }
+            LOGGER.log(System.Logger.Level.WARNING,
+                    "[Grenade Shaders] First Pixel halted during " + step + " for this renderer.", error);
         }
     }
 
     private void reportWait(String reason) {
-        if (!reportedWait) {
-            reportedWait = true;
+        if (reportedWaits.add(reason)) {
             LOGGER.log(System.Logger.Level.INFO, "[Grenade Shaders] First Pixel skipped: " + reason);
-        }
-    }
-
-    private static void verifyOverride() throws IOException {
-        String directory = System.getProperty("mcopt.metal.overrideMsl");
-        if (directory == null || directory.isBlank()) {
-            throw new IOException("Set mcopt.metal.overrideMsl to the dedicated First Pixel directory.");
-        }
-        Path root = Path.of(directory);
-        Path override = root.resolve(OVERRIDE_FILE);
-        try (var entries = Files.list(root)) {
-            if (!entries.toList().equals(List.of(override))
-                    || !Files.isRegularFile(override, LinkOption.NOFOLLOW_LINKS)
-                    || !Arrays.equals(Files.readAllBytes(override), resource("probe.metal"))) {
-                throw new IOException("The override directory must contain only the unmodified " + OVERRIDE_FILE);
-            }
         }
     }
 
@@ -197,22 +178,41 @@ public final class FirstPixel implements AutoCloseable {
     }
 
     private void closeCopy() {
-        if (copyView != null) {
-            copyView.close();
-            copyView = null;
+        var oldView = copyView;
+        var oldCopy = copy;
+        copyView = null;
+        copy = null;
+        try {
+            if (oldView != null) {
+                oldView.close();
+            }
+        } finally {
+            if (oldCopy != null) {
+                oldCopy.close();
+            }
         }
-        if (copy != null) {
-            copy.close();
-            copy = null;
+    }
+
+    private void releaseResources() {
+        var oldPipeline = pipeline;
+        pipeline = null;
+        preparedDevice = null;
+        try {
+            closeCopy();
+        } finally {
+            if (oldPipeline != null) {
+                oldPipeline.close();
+            }
         }
     }
 
     @Override
     public void close() {
-        closeCopy();
-        if (pipeline != null) {
-            pipeline.close();
-            pipeline = null;
+        session.stop();
+        try {
+            releaseResources();
+        } catch (RuntimeException | LinkageError error) {
+            LOGGER.log(System.Logger.Level.WARNING, "[Grenade Shaders] First Pixel cleanup failed.", error);
         }
     }
 }
