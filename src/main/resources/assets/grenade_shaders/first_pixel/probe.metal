@@ -6,7 +6,11 @@ using namespace metal;
 // Read the matching pixel in texture coordinates, independent of vertex UVs.
 fragment float4 main0(float4 position [[position]],
                       texture2d<float, access::read> scene [[texture(0)]]) {
-    const float4 color = scene.read(uint2(position.xy));
+    const uint2 pixel = uint2(position.xy);
+    if (pixel.x >= scene.get_width() || pixel.y >= scene.get_height()) {
+        discard_fragment();
+    }
+    const float4 color = scene.read(pixel);
     const float3 linear = select(color.rgb / 12.92f,
                                 pow((color.rgb + 0.055f) / 1.055f, float3(2.4f)),
                                 color.rgb > 0.04045f);
