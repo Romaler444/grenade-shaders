@@ -12,7 +12,7 @@ La fase 1B entrega un mod Fabric de cliente. Su inicializador registra `[Grenade
 nix-shell --run './gradlew --no-daemon build'
 ```
 
-El build produce `build/libs/grenade-shaders-0.1.0-alpha.1.jar`. Usa Minecraft **26.3**, la versión del tag objetivo de mcopt, Fabric Loader **0.20.1**, Loom **1.18.1**, Gradle **9.8.2** y JDK **25**. El inicializador y el acceso a metadatos vienen de Fabric Loader. El primer build necesita acceso a GitHub, Gradle y los repositorios de dependencias de Fabric, Mojang y Maven. [Release de mcopt](https://github.com/noahdunnagan/mcopt/releases/tag/v0.3.0-alpha.2) · [Loom 1.18.1](https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/1.18.1/) · [Plantilla Fabric para 26.3](https://github.com/FabricMC/fabric-example-mod/tree/26.3)
+El build produce `build/libs/grenade-shaders-0.1.0-alpha.2.jar`. Usa Minecraft **26.3**, la versión del tag objetivo de mcopt, Fabric Loader **0.20.1**, Loom **1.18.1**, Gradle **9.8.2** y JDK **25**. El inicializador y el acceso a metadatos vienen de Fabric Loader. El primer build necesita acceso a GitHub, Gradle y los repositorios de dependencias de Fabric, Mojang y Maven. [Release de mcopt](https://github.com/noahdunnagan/mcopt/releases/tag/v0.3.0-alpha.2) · [Loom 1.18.1](https://maven.fabricmc.net/net/fabricmc/fabric-loom/net.fabricmc.fabric-loom.gradle.plugin/1.18.1/) · [Plantilla Fabric para 26.3](https://github.com/FabricMC/fabric-example-mod/tree/26.3)
 
 ## Validación de la fase 1B
 
@@ -23,6 +23,8 @@ La compilación con Gradle y Fabric Loom terminó con `BUILD SUCCESSFUL`. Prism 
 ```
 
 Ese mensaje confirma que Fabric ejecutó el inicializador de Grenade con mcopt ausente. La [guía de contribución](CONTRIBUTING.md) detalla las comprobaciones y el arranque del Wrapper.
+
+El prototipo First Pixel 0.1.0-alpha.2 está desactivado por defecto. La [guía de First Pixel](docs/FIRST_PIXEL.md) describe la preparación del override aislado y la prueba pendiente en Metal.
 
 ## Próxima prueba en Prism Launcher
 

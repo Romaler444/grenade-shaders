@@ -1,6 +1,8 @@
 """CPU oracle for the proposed offscreen MSL probe's RGBA8 sRGB contract."""
 
+import re
 import unittest
+from pathlib import Path
 
 
 def decode_srgb(value):
@@ -38,6 +40,20 @@ PROBE_PIXELS = (
 
 
 class ProbeColorTest(unittest.TestCase):
+    def test_first_pixel_shader_gain_and_alpha(self):
+        shader = Path(__file__).resolve().parents[1] / (
+            "src/main/resources/assets/grenade_shaders/first_pixel/probe.metal"
+        )
+        source = shader.read_text(encoding="utf-8")
+        match = re.search(r"linear \* float3\(([^)]+)\)", source)
+        self.assertIsNotNone(match)
+        gain = tuple(float(channel.strip().removesuffix("f")) for channel in match[1].split(","))
+        self.assertEqual(gain, (1.20, 0.65, 0.85))
+        self.assertEqual(reference_pixel((128, 128, 128, 64), gain), (139, 105, 119, 64))
+        self.assertEqual(reference_pixel((255, 255, 255, 255), gain), (255, 211, 237, 255))
+        self.assertEqual(reference_pixel((10, 11, 12, 0), gain), (12, 7, 10, 0))
+        self.assertIn("return float4(srgb, color.a);", source)
+
     def test_identity_round_trips_every_byte(self):
         for value in range(256):
             pixel = (value, value, value, value)
