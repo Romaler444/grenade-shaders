@@ -11,5 +11,5 @@ let
 in
 pkgs.mkShellNoCC {
   name = "grenade-shaders";
-  packages = [ pkgs.python3 ];
+  packages = [ pkgs.jdk25 pkgs.python3 pkgs.curl ];
 }
