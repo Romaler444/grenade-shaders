@@ -12,11 +12,9 @@ La [auditoría de mcopt](docs/RENDERER_AUDIT.md) identifica la compilación MSL,
 
 **Verificada en NixOS x86_64.** El JAR 0.1.0-alpha.1 se compiló con Gradle y Loom y se cargó desde Prism en Minecraft 26.3 con Fabric Loader 0.20.1 y Java 25. El inicializador informó `mcopt: ABSENT` y el cliente se cerró con código 0. El ensayo usó OpenGL 4.2 con Mesa y terminó en el menú, sin crear ni cargar mundos. La detección conjunta con mcopt y la activación del backend Metal en el M2 Pro siguen pendientes.
 
-**Siguiente hito en NixOS.** Auditar el JAR oficial de mcopt 0.3.0-alpha.2 con `sha256sum`, `jar --list` y `javap`, sin cargar su biblioteca nativa. Registrar qué clases, firmas y opciones de MSL están realmente disponibles y si un JAR externo puede acceder a ellas mediante la API pública. Entregar un inventario reproducible y decidir si la primera prueba integrada puede usar mcopt intacto o necesita el puente acotado. La [auditoría](docs/RENDERER_AUDIT.md) contiene el hash y los símbolos por comprobar.
-
 ## Fase 1C · Auditoría binaria de mcopt
 
-La [auditoría](docs/RENDERER_AUDIT.md) registra el digest publicado, separa las firmas de fuente de la evidencia binaria y prepara un inspector reproducible. La descarga del JAR queda pendiente por el acceso a GitHub.
+La [auditoría](docs/RENDERER_AUDIT.md) verificó el SHA-256 del JAR oficial y comprobó con `javap`, `llvm-nm` y una compilación Java desde un paquete externo que el binario ofrece un puente de bajo nivel y un override de MSL. El primer ensayo usará Grenade como JAR Fabric independiente con mcopt intacto, un pipeline RenderPearl dedicado y una inyección antes de la mano y el HUD. La captura GPU en Apple Silicon decidirá si esta vía basta o hace falta un puente pequeño.
 
 ## Fase 1D · Primer pase Metal
 
