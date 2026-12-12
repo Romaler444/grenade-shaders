@@ -35,6 +35,8 @@ El pase cuenta con diagnósticos de arranque y de grabación, validación del di
 
 **Fase 2A.** La [base de la luna cúbica](docs/CUBIC_MOON.md) contiene la malla fija, el mapeo de las ocho fases de Minecraft 26.3 y el oráculo CPU del terminador. Quedan pendientes el adaptador al estado del cielo, las texturas y la validación del futuro pase MSL. El halo y la Vía Láctea permanecen como trabajos independientes.
 
+**Fase 2B.** La [base del cielo nocturno](docs/MILKY_WAY.md) define un catálogo fijo de estrellas, un perfil galáctico sobre la esfera y la intensidad a partir de los atributos resueltos del cielo. El adaptador de Minecraft y la validación visual y de rendimiento quedan pendientes.
+
 | Efecto | Dirección aprobada |
 | --- | --- |
 | Día, atardecer y sombras | Luz diurna luminosa, ligeramente cálida y equilibrada. Atardeceres dorados naturales. Sombras suaves con oclusión ambiental ligera. |
