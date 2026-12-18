@@ -37,6 +37,8 @@ El pase cuenta con diagnósticos de arranque y de grabación, validación del di
 
 **Fase 2B.** La [base del cielo nocturno](docs/MILKY_WAY.md) define un catálogo fijo de estrellas, un perfil galáctico sobre la esfera y la intensidad a partir de los atributos resueltos del cielo. El adaptador de Minecraft y la validación visual y de rendimiento quedan pendientes.
 
+**Fase 2C.** La [auditoría de Distant Horizons](docs/DISTANT_HORIZONS.md) fija DH 3.3.4-26.3 con Blaze3D como primer candidato y define el protocolo Apple Silicon. El orden exacto de composición y los recursos de profundidad siguen pendientes de captura.
+
 | Efecto | Dirección aprobada |
 | --- | --- |
 | Día, atardecer y sombras | Luz diurna luminosa, ligeramente cálida y equilibrada. Atardeceres dorados naturales. Sombras suaves con oclusión ambiental ligera. |
